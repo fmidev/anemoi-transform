@@ -36,6 +36,7 @@ class DewPoint(MatchingFieldsFilter):
         temperature: str = "t",
         dewpoint: str = "d",
         return_inputs: Literal["all", "none"] | list[str] = "all",
+        scale_rh: bool = False,
     ):
         """Initialize the DewPoint filter.
 
@@ -47,16 +48,21 @@ class DewPoint(MatchingFieldsFilter):
             Name of the temperature parameter, by default "t".
         return_inputs : Literal["all", "none"] | list[str], optional
             List of which filter inputs should be returned, by default "all"
+        scale_rh : bool, optional
+            If True, multiply relative humidity by 100 before computing dewpoint.
+            Use when input values are in [0, 1] instead of [0, 100]. Default False.
         """
         self.return_inputs = return_inputs
         self.relative_humidity = relative_humidity
         self.temperature = temperature
         self.dewpoint = dewpoint
+        self.scale_rh = scale_rh
 
     def forward_transform(self, relative_humidity: ekd.Field, temperature: ekd.Field) -> Iterator[ekd.Field]:
         """Return the dewpoint temperature (Td, in K) along with temperature (K) and relative humidity (in %)"""
-
         relative_humidity_values = relative_humidity.to_numpy()
+        if self.scale_rh:
+            relative_humidity_values = relative_humidity_values * 100
         relative_humidity_values[relative_humidity_values == 0] = EPS
         td = thermo.dewpoint_from_relative_humidity(t=temperature.to_numpy(), r=relative_humidity_values)
         yield self.new_field_from_numpy(td, template=relative_humidity, param=self.dewpoint)
@@ -66,6 +72,8 @@ class DewPoint(MatchingFieldsFilter):
         along with temperature and dewpoint
         """
         rh = thermo.relative_humidity_from_dewpoint(t=temperature.to_numpy(), td=dewpoint.to_numpy())
+        if self.scale_rh:
+            rh = rh / 100
         yield self.new_field_from_numpy(rh, template=temperature, param=self.relative_humidity)
 
 
