@@ -43,6 +43,7 @@ class VerticalVelocity(MatchingFieldsFilter):
         geometric_vertical_velocity: str = "wz",
         temperature: str = "t",
         humidity: str = "q",
+        level: int = 100,
         return_inputs: Literal["all", "none"] | list[str] = "all",
     ):
         """Initialize the VerticalVelocity filter.
@@ -66,6 +67,7 @@ class VerticalVelocity(MatchingFieldsFilter):
         # wind speed in m/s
         self.geometric_vertical_velocity = geometric_vertical_velocity
         self.temperature = temperature
+        self.level = level
         self.humidity = humidity
 
     def forward_transform(
@@ -91,7 +93,8 @@ class VerticalVelocity(MatchingFieldsFilter):
             The vertical wind speed in m/s.
         """
 
-        level = float(vertical_velocity._metadata.get("levelist", None))
+        #level = float(vertical_velocity._metadata.get("levelist", None))
+        level = self.level
         # here the pressure gradient is assimilated to volumic weight : hydrostatic hypothesis
         rho = (100 * level) / (287 * temperature.to_numpy() * (1 + 0.61 * humidity.to_numpy()) + 1e-8)
         wz = (-1.0 / (rho * g_gravitational_acceleration + 1e-8)) * vertical_velocity.to_numpy()
@@ -118,7 +121,8 @@ class VerticalVelocity(MatchingFieldsFilter):
             The vertical wind speed in Pa/s.
         """
 
-        level = float(geometric_vertical_velocity._metadata.get("levelist", None))
+        #level = float(geometric_vertical_velocity._metadata.get("levelist", None))
+        level = self.level
         # here the pressure gradient is assimilated to volumic weight : hydrostatic hypothesis
         rho = (100 * level) / (287 * temperature.to_numpy() * (1 + 0.61 * humidity.to_numpy()) + 1e-8)
         w = -1.0 * rho * g_gravitational_acceleration * geometric_vertical_velocity.to_numpy()
